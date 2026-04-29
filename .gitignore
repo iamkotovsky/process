@@ -5,3 +5,4 @@ process
 *.dSYM/
 build/
 .cache/
+.codex
