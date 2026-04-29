@@ -1,0 +1,7 @@
+process
+*.o
+*.out
+*.exe
+*.dSYM/
+build/
+.cache/
