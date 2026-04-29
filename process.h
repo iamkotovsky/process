@@ -23,12 +23,14 @@
 
 #include "strview.h"
 
+/* Dynamic array of command arguments. */
 typedef struct {
     strview_t *data;
     size_t length;
     size_t capacity;
 } process_args_t;
 
+/* Command description: program, arguments, and optional stdio redirects. */
 typedef struct {
     strview_t program;
     process_args_t args;
@@ -38,78 +40,125 @@ typedef struct {
     FILE *err;
 } process_cmd_t;
 
+/* Started process handle and wait status. */
 typedef struct {
     pid_t id;
     int status;
     bool exited;
 } process_t;
 
+/* Dynamic array of async processes. */
 typedef struct {
     process_t *data;
     size_t length;
     size_t capacity;
 } process_group_t;
 
+/* Create a command builder for program. */
 process_cmd_t process_cmd_create(strview_t program);
+
+/* Append one argument to cmd. */
 bool process_cmd_arg(process_cmd_t *cmd, strview_t arg);
+
+/* Append count arguments from args to cmd. */
 bool process_cmd_args_array(process_cmd_t *cmd, const strview_t *args,
                             size_t count);
+
+/* Redirect child stdin from in. Pass NULL to inherit parent stdin. */
 void process_cmd_stdin(process_cmd_t *cmd, FILE *in);
+
+/* Redirect child stdout to out. Pass NULL to inherit parent stdout. */
 void process_cmd_stdout(process_cmd_t *cmd, FILE *out);
+
+/* Redirect child stderr to err. Pass NULL to inherit parent stderr. */
 void process_cmd_stderr(process_cmd_t *cmd, FILE *err);
+
+/* Free memory owned by cmd. Does not close FILE handles. */
 void process_cmd_destroy(process_cmd_t *cmd);
 
+/* Start cmd asynchronously and store the child handle in process. */
 bool process_spawn_cmd(const process_cmd_t *cmd, process_t *process);
+
+/* Start cmd, wait for it, and return true only on exit code 0. */
 bool process_run_cmd(const process_cmd_t *cmd, process_t *process);
+
+/* Wait for process to exit. This reports wait success, not exit code success. */
 bool process_wait(process_t *process);
+
+/* Return true when process exited normally with code 0. */
 bool process_success(const process_t *process);
+
+/* Return process exit code, or -1 if it is not available. */
 int process_exit_code(const process_t *process);
 
+/* Start cmd asynchronously and append it to group. */
 bool process_group_spawn(process_group_t *group, const process_cmd_t *cmd);
+
+/* Wait for all processes in group. */
 bool process_group_wait(process_group_t *group);
+
+/* Return true when every process in group exited with code 0. */
 bool process_group_success(const process_group_t *group);
+
+/* Free memory owned by group. Does not kill or wait for child processes. */
 void process_group_destroy(process_group_t *group);
 
+/* Run program with args and wait for exit code 0. */
 bool process_run_with_args(strview_t program, const strview_t *args,
                            size_t count);
+
+/* Run program with args while redirecting stdio to /dev/null. */
 bool process_run_silent_with_args(strview_t program, const strview_t *args,
                                   size_t count);
+
+/* Spawn program with args and append it to group. */
 bool process_spawn_with_args(process_group_t *group, strview_t program,
                              const strview_t *args, size_t count);
+
+/* Spawn program with args silently and append it to group. */
 bool process_spawn_silent_with_args(process_group_t *group, strview_t program,
                                     const strview_t *args, size_t count);
 
+/* Run a program with no arguments. */
 #define process_run0(program) process_run_with_args((program), NULL, 0U)
 
+/* Run a program with no arguments and stdio redirected to /dev/null. */
 #define process_run0_silent(program)                                           \
     process_run_silent_with_args((program), NULL, 0U)
 
+/* Spawn a program with no arguments. */
 #define process_spawn0(group, program)                                         \
     process_spawn_with_args((group), (program), NULL, 0U)
 
+/* Spawn a program with no arguments and stdio redirected to /dev/null. */
 #define process_spawn0_silent(group, program)                                  \
     process_spawn_silent_with_args((group), (program), NULL, 0U)
 
+/* Append variadic strview_t arguments to cmd. */
 #define process_cmd_args(cmd, ...)                                             \
     process_cmd_args_array((cmd), (const strview_t[]){__VA_ARGS__},            \
                            sizeof((const strview_t[]){__VA_ARGS__}) /          \
                                sizeof(strview_t))
 
+/* Run a program with variadic strview_t arguments. */
 #define process_run(program, ...)                                              \
     process_run_with_args(                                                     \
         (program), (const strview_t[]){__VA_ARGS__},                           \
         sizeof((const strview_t[]){__VA_ARGS__}) / sizeof(strview_t))
 
+/* Run a program silently with variadic strview_t arguments. */
 #define process_run_silent(program, ...)                                       \
     process_run_silent_with_args(                                              \
         (program), (const strview_t[]){__VA_ARGS__},                           \
         sizeof((const strview_t[]){__VA_ARGS__}) / sizeof(strview_t))
 
+/* Spawn a program with variadic strview_t arguments. */
 #define process_spawn(group, program, ...)                                     \
     process_spawn_with_args(                                                   \
         (group), (program), (const strview_t[]){__VA_ARGS__},                  \
         sizeof((const strview_t[]){__VA_ARGS__}) / sizeof(strview_t))
 
+/* Spawn a program silently with variadic strview_t arguments. */
 #define process_spawn_silent(group, program, ...)                              \
     process_spawn_silent_with_args(                                            \
         (group), (program), (const strview_t[]){__VA_ARGS__},                  \
