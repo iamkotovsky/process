@@ -16,7 +16,7 @@ The library is currently POSIX-only. It uses `fork`, `execvp`, `waitpid`, and `d
 Clone this repository with submodules, or initialize them after cloning:
 
 ```sh
-git clone --recurse-submodules <repo-url>
+git clone --recurse-submodules https://github.com/iamkotovsky/process.git
 git submodule update --init --recursive
 ```
 
@@ -59,7 +59,7 @@ int main(void) {
 Use `process_run_silent` when you want to suppress all command output.
 
 ```c
-if (!process_run_silent(sv("sh"), sv("-c"), sv("test -f process.h"))) {
+if (!process_run_silent(s("sh"), s("-c"), s("test -f process.h"))) {
     printf("process.h was not found\n");
 }
 ```
