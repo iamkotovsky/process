@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include <sys/types.h>
 
-#include "strview.h"
+#include "strview/strview.h"
 
 /* Dynamic array of command arguments. */
 typedef struct {

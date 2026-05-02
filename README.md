@@ -13,27 +13,19 @@ The library is currently POSIX-only. It uses `fork`, `execvp`, `waitpid`, and `d
 
 ## Quick Start
 
+Clone this repository with submodules, or initialize them after cloning:
+
+```sh
+git clone --recurse-submodules <repo-url>
+git submodule update --init --recursive
+```
+
 In one C file, define the implementations before including the headers:
 
 ```c
 #define STRVIEW_IMPLEMENTATION
-#include "strview.h"
-
 #define PROCESS_IMPLEMENTATION
-#include "process.h"
-```
-
-In other files, include only the declarations:
-
-```c
-#include "strview.h"
-#include "process.h"
-```
-
-The examples below use a small alias for string literals:
-
-```c
-#define sv(cstr) STRVIEW_LIT(cstr)
+#include "process/process.h"
 ```
 
 ## Run A Command
@@ -43,17 +35,17 @@ process exits successfully with code `0`.
 
 ```c
 #define STRVIEW_IMPLEMENTATION
-#include "strview.h"
+#include "strview/strview.h"
 
 #define PROCESS_IMPLEMENTATION
-#include "process.h"
+#include "process/process.h"
 
 #include <stdio.h>
 
-#define sv(cstr) STRVIEW_LIT(cstr)
+#define s(cstr) STRVIEW_LIT(cstr)
 
 int main(void) {
-    if (!process_run(sv("cc"), sv("--version"))) {
+    if (!process_run(s("cc"), s("--version"))) {
         printf("command failed\n");
         return 1;
     }
@@ -79,11 +71,11 @@ Silent commands redirect stdin, stdout, and stderr to `/dev/null`.
 Use the `0` variants for commands that do not need arguments:
 
 ```c
-if (!process_run0(sv("pwd"))) {
+if (!process_run0(s("pwd"))) {
     printf("pwd failed\n");
 }
 
-if (!process_run0_silent(sv("true"))) {
+if (!process_run0_silent(s("true"))) {
     printf("true failed\n");
 }
 ```
@@ -96,11 +88,11 @@ stored in a `process_group_t`, which you can wait on later.
 ```c
 process_group_t group = {0};
 
-if (!process_spawn(&group, sv("sh"), sv("-c"), sv("sleep 1"))) {
+if (!process_spawn(&group, s("sh"), s("-c"), s("sleep 1"))) {
     printf("failed to spawn first command\n");
 }
 
-if (!process_spawn(&group, sv("sh"), sv("-c"), sv("sleep 2"))) {
+if (!process_spawn(&group, s("sh"), s("-c"), s("sleep 2"))) {
     printf("failed to spawn second command\n");
 }
 
@@ -120,7 +112,7 @@ There are silent async helpers too:
 ```c
 process_group_t group = {0};
 
-process_spawn_silent(&group, sv("make"), sv("check"));
+process_spawn_silent(&group, s("make"), s("check"));
 process_group_wait(&group);
 process_group_destroy(&group);
 ```
@@ -132,8 +124,8 @@ Use `process_cmd_t` when you want to build a command step by step or redirect
 stdio yourself.
 
 ```c
-process_cmd_t cmd = process_cmd_create(sv("sh"));
-process_cmd_args(&cmd, sv("-c"), sv("printf hello > /tmp/process-example.txt"));
+process_cmd_t cmd = process_cmd_create(s("sh"));
+process_cmd_args(&cmd, s("-c"), s("printf hello > /tmp/process-example.txt"));
 
 process_t process;
 if (!process_run_cmd(&cmd, &process)) {
@@ -153,8 +145,8 @@ if (out == NULL) {
     return 1;
 }
 
-process_cmd_t cmd = process_cmd_create(sv("ls"));
-process_cmd_args(&cmd, sv("-la"));
+process_cmd_t cmd = process_cmd_create(s("ls"));
+process_cmd_args(&cmd, s("-la"));
 process_cmd_stdout(&cmd, out);
 
 process_t process;
@@ -181,7 +173,7 @@ The public naming rule is intentionally small:
 ## Notes
 
 - Arguments are passed directly to `execvp`; no shell is used unless you run a
-  shell yourself, such as `process_run(sv("sh"), sv("-c"), sv("echo hello"))`.
+  shell yourself, such as `process_run(s("sh"), s("-c"), s("echo hello"))`.
 - `process_run(...)` returns `false` for spawn/wait errors and for non-zero exit
   codes.
 - `process_wait(...)` only reports whether waiting worked. Use
